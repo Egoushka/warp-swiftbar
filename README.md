@@ -78,7 +78,7 @@ report; it sends nothing anywhere. No release archive is published yet, so insta
 
 ## Docs
 
-The guide is in [docs/guide](docs/guide/index.md) and on <https://hrabovskyi.online/projects/warp-swiftbar/docs/>:
+The guide is in [docs/guide](docs/guide/index.md):
 [configuration](docs/guide/configuration.md), [freeze](docs/guide/freeze.md),
 [tailnet flapping](docs/guide/tailnet-flapping.md), [troubleshooting](docs/guide/troubleshooting.md).
 
