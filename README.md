@@ -27,7 +27,11 @@ brew install --cask swiftbar
 ```
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Egoushka/warp-swiftbar/main/warp.10s.sh -o "$HOME/Library/Application Support/SwiftBar/Plugins/warp.10s.sh"
+tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Egoushka/warp-swiftbar/releases/latest); tag=${tag##*/}
+```
+
+```bash
+mkdir -p "$HOME/Library/Application Support/SwiftBar/Plugins" && curl -fsSL "https://github.com/Egoushka/warp-swiftbar/releases/download/$tag/warp-swiftbar-$tag.tar.gz" | tar -xz -C "$HOME/Library/Application Support/SwiftBar/Plugins" --strip-components=1
 ```
 
 ```bash
@@ -35,7 +39,15 @@ chmod +x "$HOME/Library/Application Support/SwiftBar/Plugins/warp.10s.sh"
 ```
 
 Use your own plugin folder if you picked a different one in SwiftBar. Needs `jq` (built into macOS 15+, otherwise `brew install jq`).
-The `10s` in the file name is the refresh interval.
+The `10s` in the file name is the refresh interval. The release also has a `.sha256` file next to the archive.
+
+First run: SwiftBar picks the plugin up on its next refresh and shows the status icon. From a terminal:
+
+```bash
+"$HOME/Library/Application Support/SwiftBar/Plugins/warp.10s.sh" version
+```
+
+Something not working? `warp.10s.sh doctor` prints a redacted, paste-able report (version, macOS, checks). It sends nothing anywhere. Paste it into a bug report.
 
 ## Daemon missing after a reboot?
 

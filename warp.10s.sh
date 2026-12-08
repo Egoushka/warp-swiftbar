@@ -60,8 +60,102 @@ frozen() {
   launchctl print-disabled system 2>/dev/null | grep -Eq "\"$DAEMON_LABEL\" => (disabled|true)"
 }
 
+# --- doctor: one paste-able markdown report for a bug report. Sends nothing anywhere. ---
+# The version is the one in the header above, so a release tag and the file cannot disagree.
+plugin_version() { sed -n 's#.*<xbar.version>v\{0,1\}\(.*\)</xbar.version>.*#\1#p' "$SELF" | head -n 1; }
+
+# Whatever the report holds passes through here first: home path, credentials in URLs, token-shaped
+# strings, private and tailnet addresses and non-public host names never reach the output.
+redact() {
+  local text="$1" tilde='~'
+  if [[ -n "${HOME:-}" && "$HOME" != "/" ]]; then text=${text//"$HOME"/$tilde}; fi
+  sed -E \
+    -e 's#([A-Za-z][A-Za-z0-9+.-]*://)[^/@[:space:]]+@#\1***@#g' \
+    -e 's#(Bearer|Basic|Token|bearer|basic|token)[[:space:]]+[A-Za-z0-9._~+/=-]{8,}#\1 ***#g' \
+    -e 's#([A-Za-z0-9_-]*(token|secret|password|passwd|apikey|api_key|TOKEN|SECRET|PASSWORD|PASSWD|APIKEY|API_KEY)[A-Za-z0-9_-]*[=:][[:space:]]*)[^[:space:]]+#\1***#g' \
+    -e 's#(^|[^A-Za-z0-9])(gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-|pk_|sk_|rk_|AKIA|ASIA|AIza|eyJ)[A-Za-z0-9_.-]{8,}#\1***#g' \
+    -e 's#[A-Za-z0-9_+=-]{32,}#***#g' \
+    -e 's#(^|[^0-9.])(100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|10|192\.168|172\.(1[6-9]|2[0-9]|3[01]))(\.[0-9]+)+#\1<private-address>#g' \
+    -e 's#[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.(lab|ts\.net|local|internal|lan|corp|home\.arpa)([^A-Za-z0-9-]|$)#<private-host>\3#g' \
+    <<<"$text"
+}
+
+DOCTOR_CHECKS=""; DOCTOR_FAILS=0
+doctor_check() { # name, ok|fail, one line
+  [[ "$2" == fail ]] && DOCTOR_FAILS=$((DOCTOR_FAILS + 1))
+  DOCTOR_CHECKS+="- $2 $1: $3"$'\n'
+}
+
+doctor() {
+  local os arch commit dir name state out first rc report
+  os="${WARP_SWIFTBAR_OS:-$(uname -s)}"
+  arch=$(uname -m)
+  commit="n/a (single-file install, the version names the build)"
+  dir=$(cd "$(dirname "$SELF")" 2>/dev/null && pwd)
+  if [[ -n "$dir" ]] && git -C "$dir" ls-files --error-unmatch "$(basename "$SELF")" >/dev/null 2>&1; then
+    commit=$(git -C "$dir" rev-parse --short HEAD 2>/dev/null || echo unknown)
+  fi
+
+  if [[ "$os" == Darwin ]]; then doctor_check "macOS" ok "$(sw_vers -productVersion 2>/dev/null || echo Darwin)"
+  else doctor_check "macOS" fail "this plugin needs macOS, found $os"; fi
+  if command -v jq >/dev/null; then doctor_check "jq on PATH" ok "$(jq --version 2>/dev/null)"
+  else doctor_check "jq on PATH" fail "not found; macOS 15+ has it built in, otherwise: brew install jq"; fi
+  if command -v warp-cli >/dev/null; then
+    doctor_check "warp-cli on PATH" ok "$(warp-cli --version 2>/dev/null | head -n 1)"
+    if frozen; then
+      doctor_check "WARP daemon" fail "frozen (disabled in launchd); choose Unfreeze in the menu"
+    else
+      out=$(warp-cli --json status 2>&1); rc=$?
+      if command -v jq >/dev/null && jq -e .status >/dev/null 2>&1 <<<"$out"; then
+        doctor_check "WARP daemon" ok "answers, status $(jq -r .status <<<"$out")"
+      else
+        first=$(head -n 1 <<<"$out")
+        doctor_check "WARP daemon" fail "no usable answer from warp-cli status (exit $rc): ${first:-no output}"
+      fi
+    fi
+  else
+    doctor_check "warp-cli on PATH" fail "not found; install the Cloudflare WARP client"
+    doctor_check "WARP daemon" fail "skipped, warp-cli is missing"
+  fi
+  if [[ -d "$CACHE" && -w "$CACHE" ]]; then doctor_check "cache folder" ok "writable"
+  else doctor_check "cache folder" fail "not writable"; fi
+  if [[ -x "$SELF" ]]; then doctor_check "plugin file" ok "executable"
+  else doctor_check "plugin file" fail "not executable; run chmod +x on it"; fi
+  if flap_update 2>/dev/null; then
+    if flapping; then doctor_check "tailnet route" fail "flapping, $FLAP_COUNT changes in ${FLAP_WINDOW}s (now $ROUTE_NOW)"
+    else doctor_check "tailnet route" ok "stable, $FLAP_COUNT changes in ${FLAP_WINDOW}s (now $ROUTE_NOW)"; fi
+  else doctor_check "tailnet route" fail "route log could not be read or written"; fi
+
+  report=$(
+    echo "## Tool"
+    echo "- name: warp-swiftbar"
+    echo "- version: $(plugin_version)"
+    echo "- commit: $commit"
+    echo
+    echo "## Platform"
+    echo "- os: $os $(sw_vers -productVersion 2>/dev/null)"
+    echo "- arch: $arch"
+    echo "- runtime: bash $BASH_VERSION"
+    echo
+    echo "## Configuration"
+    echo "Names only, never values."
+    for name in SWIFTBAR_PLUGIN_CACHE_PATH WARP_SWIFTBAR_PROBE WARP_SWIFTBAR_SOCKS_PORT WARP_SWIFTBAR_DRY_RUN \
+                WARP_SWIFTBAR_FROZEN WARP_SWIFTBAR_ROUTE_IFACE WARP_SWIFTBAR_NOW WARP_SWIFTBAR_OS; do
+      state=unset; [[ -n "${!name:-}" ]] && state=set
+      echo "- $name: $state"
+    done
+    echo
+    echo "## Checks"
+    printf '%s' "$DOCTOR_CHECKS"
+  )
+  redact "$report"
+  (( DOCTOR_FAILS == 0 ))
+}
+
 # --- actions (menu items call the script back with an argument) ---
 case "$1" in
+  version)    echo "warp-swiftbar $(plugin_version)"; exit 0 ;;
+  doctor)     doctor; exit $? ;;
   connect)    warp-cli connect >/dev/null 2>&1; rm -f "$PAUSED_AT"; exit 0 ;;
   disconnect) warp-cli disconnect >/dev/null 2>&1; date +%s >"$PAUSED_AT"; exit 0 ;;
   vnet)       warp-cli vnet "$2" >/dev/null 2>&1; exit 0 ;;
