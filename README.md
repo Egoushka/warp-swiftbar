@@ -1,67 +1,94 @@
-# warp-swiftbar
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
+  <img alt="warp-swiftbar: A SwiftBar menu-bar plugin that shows the Cloudflare WARP client's state and controls it, so you can quit the WARP app and keep the tunnel." src=".github/readme/banner-light.svg" width="100%">
+</picture>
 
-A [SwiftBar](https://swiftbar.app) menu-bar plugin for the Cloudflare WARP client (consumer or Zero Trust),
-so you can quit Cloudflare's GUI and keep the tunnel.
+<p>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-5f5a51"></a>
+</p>
 
-It talks to the WARP daemon through `warp-cli`, the same way the official app does.
+A SwiftBar menu-bar plugin that shows the Cloudflare WARP client's state and controls it, so you can quit the WARP app and keep the tunnel.
 
-Docs: <https://hrabovskyi.online/projects/warp-swiftbar/docs/>
+This plugin is one shell
+script, `warp.10s.sh`, that [SwiftBar](https://swiftbar.app) runs every 10 seconds. It talks to the WARP daemon
+through `warp-cli`, the same way the official app does, and draws the result as a menu-bar item.
 
-- Status icon: connected, connecting, disconnected, daemon down
-- Connect / disconnect (hidden when your org locks the switch)
-- Countdown to your org's auto-reconnect after a manual disconnect
-- Organization, mode, tunnel protocol, virtual-network switcher
-- Split-tunnel list (click an entry to copy it)
-- Red "tailnet flapping" label when the interface carrying `100.64.0.0/10` changes 3 or more times in 5 minutes
-  (WARP and Tailscale fighting over the range), with a hint to use the userspace Tailscale node on SOCKS `127.0.0.1:1055`.
-  `bash warp.10s.sh flap-check` is a dry run; `test/flap.sh` tests it without the network
-- Freeze: stops and disables the WARP daemon (admin prompt), so nothing can reconnect it, the org's auto-connect
-  included, even after a reboot. The menu then shows "WARP is frozen" with Unfreeze.
-  `test/freeze.sh` tests it without an admin prompt or a daemon
-- When the daemon isn't running after a reboot: start it (admin prompt) or open Login Items
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/demo-dark.svg">
+  <img alt="Terminal recording: the flap tests and the flap-check dry run, recorded from this repo" src=".github/readme/demo-light.svg">
+</picture>
 
-## Install
+<sub>A real run of the plugin's own checks on Linux, recorded by the README kit from <a href="test/flap.sh">test/flap.sh</a> and the script's <code>flap-check</code> command. The menu bar itself needs a Mac.</sub>
 
-```bash
+## Quickstart
+
+This runs the plugin's tests on any machine with bash and git, without a Mac, WARP or SwiftBar. The tests put a fake
+`warp-cli` and a fake clock in place of the daemon and the network.
+
+```sh
+git clone --depth 1 https://github.com/Egoushka/warp-swiftbar && cd warp-swiftbar
+bash warp.10s.sh version
+bash test/flap.sh
+bash test/freeze.sh
+bash warp.10s.sh flap-check
+```
+
+Each test prints `ok` or `FAIL` per case and exits non-zero on a failure. `test/doctor.sh` also needs `jq`.
+
+### Use it in the menu bar
+
+This part needs a Mac with SwiftBar and the Cloudflare WARP client (consumer or Zero Trust), so it is not part of the
+checked quickstart above.
+
+```text
 brew install --cask swiftbar
-```
-
-```bash
-tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Egoushka/warp-swiftbar/releases/latest); tag=${tag##*/}
-```
-
-```bash
-mkdir -p "$HOME/Library/Application Support/SwiftBar/Plugins" && curl -fsSL "https://github.com/Egoushka/warp-swiftbar/releases/download/$tag/warp-swiftbar-$tag.tar.gz" | tar -xz -C "$HOME/Library/Application Support/SwiftBar/Plugins" --strip-components=1
-```
-
-```bash
+git clone https://github.com/Egoushka/warp-swiftbar
+cp warp-swiftbar/warp.10s.sh "$HOME/Library/Application Support/SwiftBar/Plugins/"
 chmod +x "$HOME/Library/Application Support/SwiftBar/Plugins/warp.10s.sh"
 ```
 
-Use your own plugin folder if you picked a different one in SwiftBar. Needs `jq` (built into macOS 15+, otherwise `brew install jq`).
-The `10s` in the file name is the refresh interval. The release also has a `.sha256` file next to the archive.
+Use your own plugin folder if you picked a different one in SwiftBar. The plugin needs `warp-cli` and `jq` (`jq` is
+built into macOS 15 and later, otherwise `brew install jq`). SwiftBar picks the file up on its next refresh; the `10s`
+in the file name is the refresh interval. Run `warp.10s.sh doctor` for a redacted report you can paste into a bug
+report; it sends nothing anywhere. No release archive is published yet, so installing from a clone is the way.
 
-First run: SwiftBar picks the plugin up on its next refresh and shows the status icon. From a terminal:
+## What it does
 
-```bash
-"$HOME/Library/Application Support/SwiftBar/Plugins/warp.10s.sh" version
-```
+- Shows the connection as a status icon: connected, connecting, disconnected, daemon down.
+- Connects and disconnects. The item is hidden when your organization locks the switch.
+- Counts down to your organization's auto-reconnect after a manual disconnect.
+- Shows the organization, mode, tunnel protocol and a virtual-network switcher, and the split-tunnel list (click an
+  entry to copy it).
+- Shows a red "tailnet flapping" label when the interface that carries the Tailscale address range changes 3 or more
+  times in 5 minutes, which is WARP and Tailscale fighting over the range. `bash warp.10s.sh flap-check` is a dry run;
+  `test/flap.sh` tests it without the network ([Tailnet flapping](docs/guide/tailnet-flapping.md)).
+- Freezes WARP: stops and disables the daemon (admin prompt) so nothing can reconnect it, even after a reboot.
+  `test/freeze.sh` tests it without an admin prompt or a daemon ([Freeze WARP](docs/guide/freeze.md)).
+- When the daemon is not running after a reboot, offers to start it (admin prompt) or open Login Items
+  ([Troubleshooting](docs/guide/troubleshooting.md)).
 
-Something not working? `warp.10s.sh doctor` prints a redacted, paste-able report (version, macOS, checks). It sends nothing anywhere. Paste it into a bug report.
+## What it does not do
 
-## Daemon missing after a reboot?
+- It does not override Zero Trust policy. Auto-reconnect timers, locked switches, split-tunnel lists and mode come from
+  your organization's device profile; the plugin shows them and your admin changes them.
+- Freeze does not change that either: it switches off the daemon that enforces the policy, so while frozen your
+  organization's policy is not applied on that Mac. Use it only on a machine where that is yours to decide.
+- It does not replace the WARP client. It needs the client and its daemon installed.
+- It runs only on macOS under SwiftBar. The tests run elsewhere because they fake the daemon, the clock and the routes.
 
-The daemon is a launchd job with `RunAtLoad`. If macOS doesn't start it at boot, check
-**System Settings → General → Login Items & Extensions → Allow in the Background → Cloudflare WARP**.
-Reinstalling the app "fixes" it only because it re-registers that background item.
+## Docs
 
-## What it can't do
+The guide is in [docs/guide](docs/guide/index.md) and on <https://hrabovskyi.online/projects/warp-swiftbar/docs/>:
+[configuration](docs/guide/configuration.md), [freeze](docs/guide/freeze.md),
+[tailnet flapping](docs/guide/tailnet-flapping.md), [troubleshooting](docs/guide/troubleshooting.md).
 
-It can't override Zero Trust policy: auto-reconnect timers, locked switches, split-tunnel lists and mode
-come from your organization's device profile. The plugin shows them; your admin changes them.
-Freeze doesn't change any of that: it switches off the daemon that enforces it, so while frozen your
-organization's policy is not applied on this Mac. Use it only on a machine where that is yours to decide.
+## Help and feedback
 
-## License
+- A question, or something you built: [Discussions](https://github.com/Egoushka/warp-swiftbar/discussions).
+- Something broken or an idea: [open an issue](https://github.com/Egoushka/warp-swiftbar/issues/new/choose). For a bug,
+  paste the output of `warp.10s.sh doctor`.
+- A security problem: [SECURITY.md](.github/SECURITY.md), not a public issue.
 
-MIT
+## Licence
+
+MIT, see [LICENSE](LICENSE).
