@@ -5,6 +5,8 @@ so you can quit Cloudflare's GUI and keep the tunnel.
 
 It talks to the WARP daemon through `warp-cli`, the same way the official app does.
 
+Docs: <https://hrabovskyi.online/projects/warp-swiftbar/docs/>
+
 - Status icon: connected, connecting, disconnected, daemon down
 - Connect / disconnect (hidden when your org locks the switch)
 - Countdown to your org's auto-reconnect after a manual disconnect
