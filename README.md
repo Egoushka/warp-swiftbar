@@ -15,7 +15,7 @@ through `warp-cli`, the same way the official app does, and draws the result as 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/demo-dark.svg">
-  <img alt="Terminal recording: the flap tests and the flap-check dry run, recorded from this repo" src=".github/readme/demo-light.svg">
+  <img alt="Terminal recording: version, flap tests, flap-check: a real run" src=".github/readme/demo-light.svg">
 </picture>
 
 <sub>A real run of the plugin's own checks on Linux, recorded by the README kit from <a href="test/flap.sh">test/flap.sh</a> and the script's <code>flap-check</code> command. The menu bar itself needs a Mac.</sub>

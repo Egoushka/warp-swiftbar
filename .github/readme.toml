@@ -16,7 +16,7 @@ specimen = [
 ]
 
 [demo]
-title = "the flap tests and the flap-check dry run, recorded from this repo"
+title = "version, flap tests, flap-check: a real run"
 cols = 72
 
 [[demo.step]]
