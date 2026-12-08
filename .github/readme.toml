@@ -1,0 +1,32 @@
+# README system (Egoushka/ci readme-kit): the banner, the promise line and the demo are drawn from this file.
+name = "warp-swiftbar"
+promise = "A SwiftBar menu-bar plugin that shows the Cloudflare WARP client's state and controls it, so you can quit the WARP app and keep the tunnel."
+kind = "tool"
+tags = ["Shell", "SwiftBar plugin", "Cloudflare WARP", "macOS"]
+# Real lines: the tests and the dry run, recorded from this repo (see the demo below).
+specimen = [
+  "$ bash test/flap.sh",
+  "ok   one change",
+  "ok   two changes",
+  "ok   third change in window flaps",
+  "ok   changes age out of the window",
+  "",
+  "$ bash warp.10s.sh flap-check",
+  "stable: 0 route changes in 300s (now none)",
+]
+
+[demo]
+title = "version, flap tests, flap-check: a real run"
+cols = 72
+
+[[demo.step]]
+cmd = "bash warp.10s.sh version"
+
+[[demo.step]]
+cmd = "bash test/flap.sh"
+
+[[demo.step]]
+cmd = "bash warp.10s.sh flap-check"
+
+[quickstart]
+image = "buildpack-deps:stable-scm"
