@@ -33,7 +33,7 @@ You use the Cloudflare WARP client (consumer or Zero Trust) on a Mac, and you wo
 
 ## Where it stands
 
-Version 0.1.0 (the `xbar.version` line in the script). It is a single file with no release artifacts: you download the script from the repository ([Quickstart](quickstart.md)). The two test scripts, `test/flap.sh` and `test/freeze.sh`, run without the network, an admin prompt or a daemon. I could not run the plugin against a live WARP client while writing these docs, so every menu behaviour below comes from reading the script and from those tests.
+Version 0.1.0 (the `xbar.version` line in the script). It is a single file, published with checksums on the [releases page](https://github.com/Egoushka/warp-swiftbar/releases); you can also download the script from the repository ([Quickstart](quickstart.md)). The test scripts, `test/flap.sh`, `test/freeze.sh` and `test/doctor.sh`, run without the network, an admin prompt or a daemon. I could not run the plugin against a live WARP client while writing these docs, so every menu behaviour below comes from reading the script and from those tests.
 
 ## Where to go next
 
