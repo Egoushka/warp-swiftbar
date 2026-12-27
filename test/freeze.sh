@@ -1,12 +1,14 @@
 #!/bin/bash
 # Exercises freeze / unfreeze with a dry run and a fake launchd state: no admin prompt, no daemon.
 cd "$(dirname "$0")/.." || exit 1
-fail=0
+fail=0 n=0
 check() { # name, expected exit, expected substring, actual exit, actual output
-  if [[ "$4" != "$2" || "$5" != *"$3"* ]]; then echo "FAIL $1: exit $4, '$5'"; fail=1; else echo "ok   $1"; fi
+  n=$((n + 1))
+  if [[ "$4" != "$2" || "$5" != *"$3"* ]]; then echo "not ok $n - $1: exit $4, '$5'"; fail=1; else echo "ok $n - $1"; fi
 }
 refute() { # name, forbidden substring, actual output
-  if [[ "$3" == *"$2"* ]]; then echo "FAIL $1: found '$2' in '$3'"; fail=1; else echo "ok   $1"; fi
+  n=$((n + 1))
+  if [[ "$3" == *"$2"* ]]; then echo "not ok $n - $1: found '$2' in '$3'"; fail=1; else echo "ok $n - $1"; fi
 }
 label="com.cloudflare.1dot1dot1dot1.macos.warp.daemon"
 dir=$(mktemp -d "${TMPDIR:-/tmp}/warp-freeze.XXXXXX") || exit 1; trap 'rm -rf "$dir"' EXIT
@@ -27,4 +29,5 @@ if command -v warp-cli >/dev/null && command -v jq >/dev/null; then
   out=$(WARP_SWIFTBAR_FROZEN=0 SWIFTBAR_PLUGIN_CACHE_PATH="$dir" bash warp.10s.sh)
   refute "unfrozen menu is not the frozen one" "WARP is frozen" "$out"
 fi
+echo "1..$n"   # the landing counts the tests by these lines (TAP)
 exit $fail

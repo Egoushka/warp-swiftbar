@@ -2,12 +2,14 @@
 # Exercises `doctor`: the exit code follows the checks, and no planted secret reaches the report.
 # A fake warp-cli stands in for the daemon, so no WARP client and no network are needed.
 cd "$(dirname "$0")/.." || exit 1
-fail=0
+fail=0 n=0
 check() { # name, expected exit, expected substring, actual exit, actual output
-  if [[ "$4" != "$2" || "$5" != *"$3"* ]]; then echo "FAIL $1: exit $4, '$5'"; fail=1; else echo "ok   $1"; fi
+  n=$((n + 1))
+  if [[ "$4" != "$2" || "$5" != *"$3"* ]]; then echo "not ok $n - $1: exit $4, '$5'"; fail=1; else echo "ok $n - $1"; fi
 }
 refute() { # name, forbidden substring, actual output
-  if [[ "$3" == *"$2"* ]]; then echo "FAIL $1: found '$2' in the report"; fail=1; else echo "ok   $1"; fi
+  n=$((n + 1))
+  if [[ "$3" == *"$2"* ]]; then echo "not ok $n - $1: found '$2' in the report"; fail=1; else echo "ok $n - $1"; fi
 }
 dir=$(mktemp -d "${TMPDIR:-/tmp}/warp-doctor.XXXXXX") || exit 1; trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/bin" "$dir/home" "$dir/cache"
@@ -54,4 +56,5 @@ for secret in hunter2pass sekrit-token-value 100.64.12.34 192.168.1.50 10.9.8.7 
 done
 check "home path shows as ~" 1 "~/.warp/state" 1 "$out"
 check "set variables are named, not valued" 0 "- WARP_SWIFTBAR_PROBE: set" 0 "$out"
+echo "1..$n"   # the landing counts the tests by these lines (TAP)
 exit $fail
