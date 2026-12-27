@@ -1,13 +1,13 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
-  <img alt="warp-swiftbar: A SwiftBar menu-bar plugin that shows the Cloudflare WARP client's state and controls it, so you can quit the WARP app and keep the tunnel." src=".github/readme/banner-light.svg" width="100%">
+  <source media="(max-width: 600px)" srcset=".github/readme/welcome-phone.svg">
+  <img alt="warp-swiftbar: two tunnels, one rope. WARP and Tailscale pull on the same network, and your menu bar tells you when they fight. It looks every 10 seconds." src=".github/readme/welcome.svg" width="100%">
 </picture>
 
 <p>
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-5f5a51"></a>
 </p>
 
-A SwiftBar menu-bar plugin that shows the Cloudflare WARP client's state and controls it, so you can quit the WARP app and keep the tunnel.
+Run Cloudflare WARP from your menu bar with its window closed, and see the moment it starts fighting Tailscale.
 
 One shell script, `warp.10s.sh`, that [SwiftBar](https://swiftbar.app) (a free macOS app that turns a script's output
 into a menu-bar item) runs every 10 seconds. It asks the WARP daemon through `warp-cli`, the command-line client that

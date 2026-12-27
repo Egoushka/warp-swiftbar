@@ -1,11 +1,12 @@
 $ bash warp.10s.sh version
 warp-swiftbar 0.1.0
 $ bash test/flap.sh
-ok   first sample is a baseline
-ok   same interface is no change
-ok   one change
-ok   two changes
-ok   third change in window flaps
-ok   changes age out of the window
+ok 1 - first sample is a baseline
+ok 2 - same interface is no change
+ok 3 - one change
+ok 4 - two changes
+ok 5 - third change in window flaps
+ok 6 - changes age out of the window
+1..6
 $ bash warp.10s.sh flap-check
 stable: 0 route changes in 300s (now none)

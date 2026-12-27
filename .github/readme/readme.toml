@@ -1,6 +1,7 @@
-# README system (Egoushka/ci readme-kit): the banner, the promise line and the demo are drawn from this file.
+# README system (Egoushka/ci readme-kit): the welcome picture's text, the promise line and the demo come from this file.
 name = "warp-swiftbar"
-promise = "A SwiftBar menu-bar plugin that shows the Cloudflare WARP client's state and controls it, so you can quit the WARP app and keep the tunnel."
+promise = "Run Cloudflare WARP from your menu bar with its window closed, and see the moment it starts fighting Tailscale."
+welcome = "warp-swiftbar: two tunnels, one rope. WARP and Tailscale pull on the same network, and your menu bar tells you when they fight. It looks every 10 seconds."
 kind = "tool"
 tags = ["Shell", "SwiftBar plugin", "Cloudflare WARP", "macOS"]
 # Real lines: the tests and the dry run, recorded from this repo (see the demo below).
