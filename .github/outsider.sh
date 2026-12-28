@@ -2,7 +2,7 @@
 # Clean-install check: installs warp-swiftbar the way README says, from the latest published release, as a
 # stranger would (fresh HOME, empty folder, bare PATH, nothing from this checkout), then runs it once and
 # runs `warp.10s.sh doctor`. Exit 0 only when all of it worked. A missing release is a failure, not a skip.
-# Optional: GH_TOKEN lifts the GitHub API rate limit. macOS only (the plugin is for SwiftBar).
+# No token and no GitHub API call. macOS only (the plugin is for SwiftBar).
 set -euo pipefail
 
 repo=Egoushka/warp-swiftbar
@@ -14,7 +14,7 @@ if [[ -z "${OUTSIDER_CLEAN:-}" ]]; then
   mkdir -p "$work/home" "$work/cwd" "$work/tmp"
   cd "$work/cwd"
   exec env -i HOME="$work/home" TMPDIR="$work/tmp" PATH=/usr/bin:/bin:/usr/sbin:/sbin \
-    OUTSIDER_CLEAN=1 OUTSIDER_WORK="$work" ${GH_TOKEN:+GH_TOKEN="$GH_TOKEN"} \
+    OUTSIDER_CLEAN=1 OUTSIDER_WORK="$work" \
     ${WARP_SWIFTBAR_OS:+WARP_SWIFTBAR_OS="$WARP_SWIFTBAR_OS"} bash "$self"
 fi
 trap 'rm -rf "$OUTSIDER_WORK"' EXIT
@@ -27,17 +27,10 @@ os="${WARP_SWIFTBAR_OS:-$(uname -s)}"
 command -v curl >/dev/null || die "curl is not on the bare PATH"
 
 step "latest release of $repo"
-auth=(); [[ -n "${GH_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $GH_TOKEN")
-api=$(curl -sS ${auth[@]+"${auth[@]}"} -w '\n%{http_code}' "https://api.github.com/repos/$repo/releases/latest") || die "cannot reach api.github.com"
-code=${api##*$'\n'}; body=${api%$'\n'*}
-case "$code" in
-  200) ;;
-  404) die "$repo has no published release yet: nothing a stranger could install" ;;
-  403|429) die "GitHub API rate limit (HTTP $code); set GH_TOKEN and run again" ;;
-  *) die "release lookup answered HTTP $code" ;;
-esac
-tag=$(sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' <<<"$body" | head -n 1)
-[[ -n "$tag" ]] || die "the release answer has no tag_name"
+# The web redirect, not the REST API: a stranger with no token shares the API's anonymous rate limit with everyone on their address.
+url=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") || die "cannot reach the releases page of $repo"
+[[ "$url" == */releases/tag/* ]] || die "$repo has no published release yet: nothing a stranger could install"
+tag=${url##*/releases/tag/}
 echo "latest: $tag"
 
 step "download and verify the release asset (the README install)"
